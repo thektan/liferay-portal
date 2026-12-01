@@ -312,6 +312,15 @@ export interface IView {
 	contentRendererClientExtension?: boolean;
 	contentRendererModuleURL?: string;
 	default?: boolean;
+
+	/**
+	 * Returns the number of items Select All selects, when it differs from the
+	 * number of rows, or undefined to use the total of the rows. Called on every
+	 * reload, with the same search, filters and sorts as the rows.
+	 */
+	getSelectAllTotal?: (
+		loadDataArgs: ILoadDataArgs
+	) => Promise<number | undefined>;
 	initialPaginationDelta?: number;
 	label?: string;
 	name?: string;

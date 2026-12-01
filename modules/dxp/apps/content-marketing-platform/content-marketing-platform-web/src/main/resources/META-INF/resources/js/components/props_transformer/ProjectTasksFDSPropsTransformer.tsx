@@ -18,6 +18,7 @@ import {
 import React from 'react';
 
 import {styleActions, styleBulkActions} from '../../utils/actionStyles';
+import {getTasksCount} from '../../utils/api';
 import {
 	installCMPTabPersistence,
 	registerTabFDS,
@@ -157,6 +158,15 @@ export default function ProjectTasksFDSPropsTransformer({
 	const treeTableView: IView = {
 		component: TaskTreeTableView,
 		default: true,
+
+		// Select All also selects the subtasks, which the rows show only under
+		// an expanded task. The flat list of a search or a filter already
+		// counts them.
+
+		getSelectAllTotal: ({apiURL, odataFiltersStrings, searchParam}) =>
+			odataFiltersStrings?.length || searchParam
+				? Promise.resolve(undefined)
+				: getTasksCount(apiURL),
 		initialPaginationDelta: 20,
 		label: Liferay.Language.get('table'),
 		name: 'treeTable',

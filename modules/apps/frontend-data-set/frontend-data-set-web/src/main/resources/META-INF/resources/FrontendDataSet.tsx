@@ -506,10 +506,10 @@ const FrontendDataSetContent = ({
 
 	const [total, setTotal] = useState(0);
 
-	// A view can select rows that are not in the items, like nested rows, so it
-	// can give the number of items that Select All selects.
+	// A view can select more items than its rows, like nested ones, so it can
+	// give the number of items that Select All selects.
 
-	const [totalSelectableItems, setTotalSelectableItems] = useState<number>();
+	const [selectAllTotal, setSelectAllTotal] = useState<number>();
 
 	const isMounted = useIsMounted();
 
@@ -757,6 +757,7 @@ const FrontendDataSetContent = ({
 		component: View,
 		contentRendererClientExtension,
 		contentRendererModuleURL,
+		getSelectAllTotal,
 		name: activeViewName,
 		...currentViewProps
 	} = activeView;
@@ -824,15 +825,22 @@ const FrontendDataSetContent = ({
 			const requestId = ++trackedIdRef.current;
 			const reloadId = requestIdRef.current;
 
-			return loadData({
-				...loadDataArgs,
-				additionalAPIURLParameters: transformAdditionalAPIURLParameters(
-					loadDataArgs,
-					additionalAPIURLParametersTransformer
-				),
-				signal,
-			}).then((response) => ({
+			return Promise.all([
+				loadData({
+					...loadDataArgs,
+					additionalAPIURLParameters:
+						transformAdditionalAPIURLParameters(
+							loadDataArgs,
+							additionalAPIURLParametersTransformer
+						),
+					signal,
+				}),
+				trackedIdRef === requestIdRef
+					? getSelectAllTotal?.(loadDataArgs)
+					: undefined,
+			]).then(([response, selectAllTotal]) => ({
 				...response,
+				selectAllTotal,
 				stale:
 					requestId !== trackedIdRef.current ||
 					reloadId !== requestIdRef.current,
@@ -843,6 +851,7 @@ const FrontendDataSetContent = ({
 			additionalAPIURLParametersTransformer,
 			apiURL,
 			currentURL,
+			getSelectAllTotal,
 			globalFDSState,
 			pageNumber,
 			paginationDelta,
@@ -1568,7 +1577,7 @@ const FrontendDataSetContent = ({
 			setDataLoading(true);
 
 			return request
-				.then(({data, stale}) => {
+				.then(({data, selectAllTotal, stale}) => {
 					if (successNotification?.showSuccessNotification) {
 						openToast({
 							message:
@@ -1580,6 +1589,8 @@ const FrontendDataSetContent = ({
 
 					if (isMounted() && !stale) {
 						const updatedItems = updateDataSetItems(data);
+
+						setSelectAllTotal(selectAllTotal);
 
 						setSelectedItems(
 							updatedItems.filter(
@@ -1711,7 +1722,7 @@ const FrontendDataSetContent = ({
 		setDataLoading(true);
 
 		requestData(abortController.signal)!
-			.then(({data, ok, stale, status: statusCode}) => {
+			.then(({data, ok, selectAllTotal, stale, status: statusCode}) => {
 				if (!isMounted() || stale) {
 					return;
 				}
@@ -1738,6 +1749,8 @@ const FrontendDataSetContent = ({
 					});
 
 					updateDataSetItems(data);
+
+					setSelectAllTotal(selectAllTotal);
 				}
 
 				setDataLoading(false);
@@ -1874,7 +1887,7 @@ const FrontendDataSetContent = ({
 				showNavBarWhenSelected={showNavBarWhenSelected}
 				showSearch={showSearch}
 				showSelectAll={showSelectAll}
-				total={totalSelectableItems ?? total}
+				total={selectAllTotal ?? total}
 			/>
 		</div>
 	) : null;
@@ -2569,7 +2582,6 @@ const FrontendDataSetContent = ({
 				selectedItemsKey,
 				selectedItemsValue,
 				selectionType,
-				selectItems,
 				showBulkActionsManagementBar,
 				showBulkActionsManagementBarActions,
 				showInfoPanel: infoPanelComponent ? true : false,
@@ -2584,7 +2596,6 @@ const FrontendDataSetContent = ({
 				updateDataSetItems,
 				updateFilters,
 				updateItem,
-				updateTotalSelectableItems: setTotalSelectableItems,
 				updateUserConfiguration,
 				updateView,
 				updateVisibleFields,
