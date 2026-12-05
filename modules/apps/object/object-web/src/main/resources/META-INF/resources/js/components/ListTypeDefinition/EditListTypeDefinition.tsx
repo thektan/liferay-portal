@@ -17,6 +17,7 @@ import React, {useEffect} from 'react';
 
 import {useListTypeForm} from './ListTypeFormBase';
 import ListTypeTable from './ListTypeTable';
+import OrderableListTypeTable from './OrderableListTypeTable';
 import {fixLocaleKeys} from './utils';
 
 export default function EditListTypeDefinition({
@@ -28,7 +29,13 @@ export default function EditListTypeDefinition({
 			await API.putListTypeDefinition({
 				externalReferenceCode: values.externalReferenceCode,
 				id: parseInt(listTypeDefinitionId, 10),
-				listTypeEntries: values.listTypeEntries,
+
+				// Leave out the priority loaded with the page, so saving
+				// keeps the order the items table stored since then
+
+				listTypeEntries: values.listTypeEntries?.map(
+					(listTypeEntry) => ({...listTypeEntry, priority: undefined})
+				),
 				name_i18n: values.name_i18n,
 			});
 			saveAndReload();
@@ -121,14 +128,22 @@ export default function EditListTypeDefinition({
 							</ClayAlert>
 						</div>
 
-						{values.id && (
-							<ListTypeTable
-								pickListId={values.id}
-								readOnly={readOnly}
-								setValues={setValues}
-								values={values}
-							/>
-						)}
+						{values.id &&
+							(Liferay.FeatureFlags['LPD-106273'] ? (
+								<OrderableListTypeTable
+									listTypeDefinitionId={values.id}
+									readOnly={readOnly}
+									setValues={setValues}
+									values={values}
+								/>
+							) : (
+								<ListTypeTable
+									pickListId={values.id}
+									readOnly={readOnly}
+									setValues={setValues}
+									values={values}
+								/>
+							))}
 					</Card>
 				</>
 			)}
