@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: LGPL-2.1-or-later OR LicenseRef-Liferay-DXP-EULA-2.0.0-2023-06
  */
 
+import ClayAlert from '@clayui/alert';
 import ClayButton, {ClayButtonWithIcon} from '@clayui/button';
 import ClayDropDown, {ClayDropDownWithItems} from '@clayui/drop-down';
 import ClayEmptyState from '@clayui/empty-state';
@@ -45,6 +46,8 @@ export interface IOrderableTableProps<T extends object> {
 		typeof ClayDropDownWithItems
 	>['items'];
 	creationMenuLabel?: string;
+	disableDragWhileSearching?: boolean;
+	dragDisabledMessage?: string;
 	fields: Array<IOrderableTableField<T>>;
 
 	getItemId: (item: T) => string;
@@ -59,6 +62,7 @@ export interface IOrderableTableProps<T extends object> {
 	showHeader?: boolean;
 	showSearch?: boolean;
 	title?: string;
+	toolbarItems?: React.ReactNode;
 }
 
 type TDropPosition = 'bottom' | 'top';
@@ -93,6 +97,7 @@ const filterItems = <T extends object>(
 
 function Row<T extends object>({
 	actions,
+	dragDisabled,
 	dragType,
 	dropPosition,
 	fields,
@@ -109,6 +114,7 @@ function Row<T extends object>({
 	query,
 }: {
 	actions?: Array<IOrderableTableAction<T>>;
+	dragDisabled: boolean;
 	dragType: string;
 	dropPosition: TDropPosition | null;
 	fields: Array<IOrderableTableField<T>>;
@@ -127,7 +133,7 @@ function Row<T extends object>({
 	const tableRowRef = useRef<HTMLTableRowElement>(null);
 
 	const [{isDragging}, dragRef] = useDrag({
-		canDrag: () => movable,
+		canDrag: () => movable && !dragDisabled,
 		collect: (monitor) => ({
 			isDragging: monitor.isDragging(),
 		}),
@@ -198,6 +204,7 @@ function Row<T extends object>({
 							Liferay.Language.get('drag-x'),
 							label
 						)}
+						disabled={dragDisabled}
 						displayType={null}
 						onBlur={onHandleBlur}
 						onKeyDown={onHandleKeyDown}
@@ -276,6 +283,7 @@ function Row<T extends object>({
 
 function Table<T extends object>({
 	actions,
+	dragDisabled,
 	fields,
 	getItemId,
 	getItemLabel,
@@ -287,6 +295,7 @@ function Table<T extends object>({
 	showHeader,
 }: {
 	actions?: Array<IOrderableTableAction<T>>;
+	dragDisabled: boolean;
 	fields: Array<IOrderableTableField<T>>;
 	getItemId: (item: T) => string;
 	getItemLabel: (item: T) => string;
@@ -438,6 +447,7 @@ function Table<T extends object>({
 				{items.map((item, index) => (
 					<Row
 						actions={actions}
+						dragDisabled={dragDisabled}
 						dragType={dragType}
 						dropPosition={getDropPosition(index)}
 						fields={fields}
@@ -478,6 +488,8 @@ function OrderableTable<T extends object>({
 	className,
 	creationMenuItems,
 	creationMenuLabel = Liferay.Language.get('new'),
+	disableDragWhileSearching = false,
+	dragDisabledMessage,
 	fields,
 	getItemId,
 	getItemLabel,
@@ -491,6 +503,7 @@ function OrderableTable<T extends object>({
 	showHeader = true,
 	showSearch = true,
 	title,
+	toolbarItems,
 }: IOrderableTableProps<T>) {
 	const [items, setItems] = useState(initialItems);
 	const [query, setQuery] = useState('');
@@ -499,6 +512,7 @@ function OrderableTable<T extends object>({
 
 	const visibleItems = filterItems(items, fields, query);
 
+	const dragDisabled = disableDragWhileSearching && !!query;
 	const hasCreationMenu = !!creationMenuItems?.length;
 
 	const defaultGetItemLabel = (item: T) => {
@@ -525,7 +539,7 @@ function OrderableTable<T extends object>({
 			)}
 
 			<ClayLayout.SheetSection>
-				{(showSearch || hasCreationMenu) && (
+				{(showSearch || hasCreationMenu || toolbarItems) && (
 					<ManagementToolbar.Container>
 						<ManagementToolbar.ItemList expand>
 							{showSearch && (
@@ -555,6 +569,12 @@ function OrderableTable<T extends object>({
 											</ClayInput.GroupInsetItem>
 										</ClayInput.GroupItem>
 									</ClayInput.Group>
+								</ManagementToolbar.Item>
+							)}
+
+							{toolbarItems && (
+								<ManagementToolbar.Item>
+									{toolbarItems}
 								</ManagementToolbar.Item>
 							)}
 
@@ -598,6 +618,12 @@ function OrderableTable<T extends object>({
 					</ManagementToolbar.Container>
 				)}
 
+				{dragDisabled && dragDisabledMessage && (
+					<ClayAlert displayType="warning">
+						{dragDisabledMessage}
+					</ClayAlert>
+				)}
+
 				{visibleItems.length ? (
 
 					// @ts-ignore
@@ -605,6 +631,7 @@ function OrderableTable<T extends object>({
 					<DndProvider backend={HTML5Backend} context={window}>
 						<Table
 							actions={actions}
+							dragDisabled={dragDisabled}
 							fields={fields}
 							getItemId={getItemId}
 							getItemLabel={getItemLabel ?? defaultGetItemLabel}
