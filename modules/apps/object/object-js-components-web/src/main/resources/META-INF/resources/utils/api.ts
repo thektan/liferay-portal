@@ -49,6 +49,7 @@ interface ListTypeEntry {
 	listTypeDefinitionId: number;
 	name: string;
 	name_i18n: LocalizedValue<string>;
+	priority?: number;
 }
 
 type NotificationTemplateType = 'email' | 'userNotification';
@@ -472,9 +473,10 @@ export async function putListTypeEntry({
 	externalReferenceCode,
 	id,
 	name_i18n,
+	priority,
 }: Partial<ListTypeEntry>) {
 	return await save({
-		item: {externalReferenceCode, name_i18n},
+		item: {externalReferenceCode, name_i18n, priority},
 		url: `/o/headless-admin-list-type/v1.0/list-type-entries/${id}`,
 	});
 }
