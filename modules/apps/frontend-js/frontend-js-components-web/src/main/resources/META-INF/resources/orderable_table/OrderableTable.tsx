@@ -308,6 +308,11 @@ function Table<T extends object>({
 }) {
 	const dragType = useId();
 
+	// Text read by screen readers after a move, such as "Name moved to
+	// position 2 of 5"
+
+	const [announcement, setAnnouncement] = useState('');
+
 	// Position where the dragged item would be inserted, from 0 to the
 	// number of items, shown as a line between rows
 
@@ -328,6 +333,15 @@ function Table<T extends object>({
 
 			if (targetIndex !== draggedIndex) {
 				onMove(draggedIndex, targetIndex);
+
+				setAnnouncement(
+					Liferay.Util.sub(
+						Liferay.Language.get('x-moved-to-position-x-of-x'),
+						getItemLabel(items[draggedIndex]),
+						String(targetIndex + 1),
+						String(items.length)
+					)
+				);
 			}
 		}
 
@@ -414,72 +428,78 @@ function Table<T extends object>({
 	};
 
 	return (
-		<ClayTable className="orderable-table" ref={dropRef}>
-			{showHeader && (
-				<ClayTable.Head>
-					<ClayTable.Row>
-						<ClayTable.Cell
-							className="drag-handle-cell"
-							headingCell
-						/>
+		<>
+			<span aria-live="polite" className="sr-only">
+				{announcement}
+			</span>
 
-						{fields.map((field) => (
+			<ClayTable className="orderable-table" ref={dropRef}>
+				{showHeader && (
+					<ClayTable.Head>
+						<ClayTable.Row>
 							<ClayTable.Cell
-								className={`cell-${field.name}`}
-								headingCell
-								key={field.name}
-							>
-								{field.label}
-							</ClayTable.Cell>
-						))}
-
-						{actions && (
-							<ClayTable.Cell
-								className="actions-cell"
+								className="drag-handle-cell"
 								headingCell
 							/>
-						)}
-					</ClayTable.Row>
-				</ClayTable.Head>
-			)}
 
-			<ClayTable.Body>
-				{items.map((item, index) => (
-					<Row
-						actions={actions}
-						dragDisabled={dragDisabled}
-						dragType={dragType}
-						dropPosition={getDropPosition(index)}
-						fields={fields}
-						index={index}
-						isMoving={movingIndex === index}
-						item={item}
-						key={getItemId(item)}
-						label={getItemLabel(item)}
-						movable={!isItemMovable || isItemMovable(item)}
-						onDragEnd={() => setInsertionIndex(null)}
-						onDragHover={(position) => {
-							const nextIndex =
-								position === 'top' ? index : index + 1;
+							{fields.map((field) => (
+								<ClayTable.Cell
+									className={`cell-${field.name}`}
+									headingCell
+									key={field.name}
+								>
+									{field.label}
+								</ClayTable.Cell>
+							))}
 
-							if (nextIndex !== insertionIndex) {
-								setInsertionIndex(nextIndex);
+							{actions && (
+								<ClayTable.Cell
+									className="actions-cell"
+									headingCell
+								/>
+							)}
+						</ClayTable.Row>
+					</ClayTable.Head>
+				)}
+
+				<ClayTable.Body>
+					{items.map((item, index) => (
+						<Row
+							actions={actions}
+							dragDisabled={dragDisabled}
+							dragType={dragType}
+							dropPosition={getDropPosition(index)}
+							fields={fields}
+							index={index}
+							isMoving={movingIndex === index}
+							item={item}
+							key={getItemId(item)}
+							label={getItemLabel(item)}
+							movable={!isItemMovable || isItemMovable(item)}
+							onDragEnd={() => setInsertionIndex(null)}
+							onDragHover={(position) => {
+								const nextIndex =
+									position === 'top' ? index : index + 1;
+
+								if (nextIndex !== insertionIndex) {
+									setInsertionIndex(nextIndex);
+								}
+							}}
+							onHandleBlur={() => {
+								if (movingIndex === index) {
+									reset();
+								}
+							}}
+							onHandleKeyDown={(event) =>
+								onHandleKeyDown(event, index)
 							}
-						}}
-						onHandleBlur={() => {
-							if (movingIndex === index) {
-								reset();
-							}
-						}}
-						onHandleKeyDown={(event) =>
-							onHandleKeyDown(event, index)
-						}
-						onRowClick={onRowClick}
-						query={query}
-					/>
-				))}
-			</ClayTable.Body>
-		</ClayTable>
+							onRowClick={onRowClick}
+							query={query}
+						/>
+					))}
+				</ClayTable.Body>
+			</ClayTable>
+		</>
 	);
 }
 
